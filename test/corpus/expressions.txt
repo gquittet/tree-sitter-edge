@@ -1,0 +1,74 @@
+==================
+HTML attributes and adjacent interpolations
+==================
+<a href="{{ url }}">{{ label }}{{{ html }}}</a>
+---
+
+(document
+  (text)
+  (expression
+    content: (expression_content))
+  (text)
+  (expression
+    content: (expression_content))
+  (raw_expression
+    content: (expression_content))
+  (text))
+
+==================
+Nested objects and multiline expressions
+==================
+{ {{ render({options: {a: 1}}) }} {{{ 
+  await render({ a: true })
+}}}
+---
+
+(document
+  (text)
+  (expression
+    (expression_content))
+  (text)
+  (raw_expression
+    (expression_content)))
+
+==================
+Comments hide directives and expressions
+==================
+{{--
+@if(hidden)
+{{ hidden }}
+--}}@{{ literal }}@{{{ raw }}}
+---
+
+(document
+  (comment)
+  (escaped_expression)
+  (escaped_expression))
+
+==================
+Ordinary at signs and braces
+==================
+name@example.com { color: red } @if(true)
+---
+
+(document
+  (text))
+
+==================
+Empty comments and hyphens before a comment terminator
+==================
+{{----}}{{---x---}}{{ value }}
+---
+(document (comment) (comment) (expression (expression_content)))
+
+==================
+CSS and script bodies remain text around Edge expressions
+==================
+<style>
+@media (min-width: 600px) {
+  body { color: {{ color }} }
+}
+</style>
+<script>let data = {{{ json }}}</script>
+---
+(document (text) (text) (text) (expression (expression_content)) (text) (text) (text) (text) (raw_expression (expression_content)) (text))

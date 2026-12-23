@@ -1,0 +1,64 @@
+name: Release parsers
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: linux-x64
+          - runner: ubuntu-24.04-arm
+            target: linux-arm64
+          - runner: macos-15-intel
+            target: macos-x64
+          - runner: macos-15
+            target: macos-arm64
+          - runner: windows-2022
+            target: windows-x64
+          - runner: windows-11-arm
+            target: windows-arm64
+    runs-on: ${{ matrix.runner }}
+    env:
+      ASSET: edge-${{ matrix.target }}.so
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile on Linux and macOS
+        if: runner.os != 'Windows'
+        run: cc -O2 -shared -fPIC -Isrc src/parser.c src/scanner.c -o "$ASSET"
+      - name: Compile on Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          pushd "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer"
+          for /f "usebackq tokens=*" %%i in (`vswhere.exe -latest -products * -property installationPath`) do set "VS=%%i"
+          popd
+          call "%VS%\Common7\Tools\VsDevCmd.bat" -arch=%RUNNER_ARCH%
+          cl /std:c11 /O2 /LD /Isrc src\parser.c src\scanner.c /link /OUT:%ASSET%
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: ${{ env.ASSET }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish parser binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" edge-*.so --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

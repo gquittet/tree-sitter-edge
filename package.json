@@ -1,0 +1,12 @@
+{
+  "name": "tree-sitter-edge",
+  "version": "0.1.0",
+  "description": "Tree-sitter grammar for Edge.js templates",
+  "scripts": {
+    "generate": "tree-sitter generate",
+    "test": "tree-sitter test"
+  },
+  "devDependencies": {
+    "tree-sitter-cli": "0.27.3"
+  }
+}

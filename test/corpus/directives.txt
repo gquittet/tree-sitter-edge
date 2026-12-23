@@ -1,0 +1,150 @@
+==================
+Unknown calls, standalone components, trim and escaped tags
+==================
+  @vite([
+    file('app.js')
+  ])
+@!form.button('save')~
+@@if(true)
+@debugger
+---
+
+(document
+  (directive
+    name: (directive_name)
+    arguments: (arguments
+      content: (expression_content)))
+  (directive
+    name: (directive_name)
+    arguments: (arguments
+      content: (expression_content))
+    (trim))
+  (escaped_directive
+    name: (directive_name)
+    arguments: (arguments))
+  (directive
+    name: (directive_name)))
+
+==================
+Branches and nested blocks keep their closing directives
+==================
+@if  (ok)~
+  @each(item in items)
+    @vite()
+  @endeach
+@elseif(other)
+@else
+@endif~
+---
+
+(document
+  (block
+    name: (directive_name)
+    arguments: (arguments
+      content: (expression_content))
+    (trim)
+    body: (block
+      name: (directive_name)
+      arguments: (arguments
+        content: (expression_content))
+      body: (directive
+        name: (directive_name)
+        arguments: (arguments))
+      end: (end_directive
+        name: (directive_name)))
+    (branch
+      name: (directive_name)
+      arguments: (arguments
+        content: (expression_content)))
+    (branch
+      name: (directive_name))
+    end: (end_directive
+      name: (directive_name)
+      (trim))))
+
+==================
+Nested components and slots
+==================
+@component('card')
+  @slot('header')
+    @!component('icon')
+  @endslot
+@end
+---
+
+(document
+  (component
+    (directive_name)
+    (arguments
+      (expression_content))
+    (slot
+      (directive_name)
+      (arguments
+        (expression_content))
+      (component
+        (directive_name)
+        (arguments
+          (expression_content)))
+      (end_directive
+        (directive_name)))
+    (end_directive
+      (directive_name))))
+
+==================
+Escaped branches and endings leave their parent open
+==================
+@if(user)
+@@else
+@@end
+@end
+---
+(document (block (directive_name) (arguments (expression_content)) (escaped_directive (directive_name)) (escaped_directive (directive_name)) (end_directive (directive_name))))
+
+==================
+Nested stacks and fallback content
+==================
+@pushOnceTo('head')
+  @pushTo('scripts')
+    @unless(ready)
+      @include('loading')
+    @else
+      @ui.modal()
+    @endunless
+  @endpushTo
+@endpushOnceTo
+---
+(document
+  (block (directive_name) (arguments (expression_content))
+    (block (directive_name) (arguments (expression_content))
+      (block (directive_name) (arguments (expression_content))
+        (directive (directive_name) (arguments (expression_content)))
+        (branch (directive_name) (directive (directive_name) (arguments)))
+        (end_directive (directive_name)))
+      (end_directive (directive_name)))
+    (end_directive (directive_name))))
+
+==================
+Whitespace before trim and nested call arguments
+==================
+@includeIf(can('edit', post), 'card') ~
+---
+(document (directive (directive_name) (arguments (expression_content)) (trim)))
+
+==================
+A generic directive cannot consume the closing tag of a branch
+==================
+@each(item in items)
+  @if(item.visible)
+    @card(item)
+  @endif
+@else
+  @vite()
+@end
+---
+(document
+  (block (directive_name) (arguments (expression_content))
+    (block (directive_name) (arguments (expression_content))
+      (directive (directive_name) (arguments (expression_content)))
+      (end_directive (directive_name)))
+    (branch (directive_name) (directive (directive_name) (arguments)))
+    (end_directive (directive_name))))

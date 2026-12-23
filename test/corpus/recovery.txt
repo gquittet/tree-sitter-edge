@@ -1,0 +1,38 @@
+==================
+Unclosed expression preserves the following directive
+==================
+{{ missing
+@vite()
+---
+(document (ERROR) (text) (directive (directive_name) (arguments)))
+
+==================
+Unclosed arguments preserve the following expression
+==================
+@foo(
+{{ ok }}
+---
+(document (ERROR (directive_name)) (text) (expression (expression_content)))
+
+==================
+Unclosed block preserves its body
+==================
+@if(a)
+{{ value }}
+---
+(document (ERROR (directive_name) (arguments (expression_content)) (expression (expression_content))))
+
+==================
+Unexpected closing directive
+==================
+@end
+---
+(document (ERROR (directive_name)))
+
+==================
+Mismatched named closing directive
+==================
+@if(a)
+@endeach
+---
+(document (ERROR (directive_name) (arguments (expression_content)) (directive_name)))

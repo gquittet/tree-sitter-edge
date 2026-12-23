@@ -22,8 +22,10 @@ jobs:
             target: macos-arm64
           - runner: windows-2022
             target: windows-x64
-          - runner: windows-11-arm
+            msvc_arch: amd64
+          - runner: windows-2022
             target: windows-arm64
+            msvc_arch: arm64
     runs-on: ${{ matrix.runner }}
     env:
       ASSET: edge-${{ matrix.target }}.so
@@ -41,7 +43,8 @@ jobs:
           pushd "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer"
           for /f "usebackq tokens=*" %%i in (`vswhere.exe -latest -products * -property installationPath`) do set "VS=%%i"
           popd
-          call "%VS%\Common7\Tools\VsDevCmd.bat" -arch=%RUNNER_ARCH%
+          call "%VS%\Common7\Tools\VsDevCmd.bat" -host_arch=amd64 -arch=${{ matrix.msvc_arch }}
+          if errorlevel 1 exit /b 1
           cl /std:c11 /O2 /LD /Isrc src\parser.c src\scanner.c /link /OUT:%ASSET%
       - uses: actions/upload-artifact@v4
         with:
